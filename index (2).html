@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Flashcards — 320 слов с озвучкой</title>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --card2:#334155;
+    --accent:#38bdf8; --text:#e2e8f0; --muted:#94a3b8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at top, #1e293b, #0f172a 60%);
+    color: var(--text);
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding: 24px 16px 60px;
+  }
+  h1{font-size:1.6rem; font-weight:700; margin-bottom:6px; text-align:center;}
+  .sub{color:var(--muted); font-size:.9rem; margin-bottom:20px; text-align:center;}
+
+  .controls{
+    display:flex; flex-wrap:wrap; gap:10px; justify-content:center;
+    margin-bottom:24px;
+  }
+  button{
+    background:var(--card2); color:var(--text);
+    border:1px solid #475569; border-radius:10px;
+    padding:10px 16px; font-size:.9rem; cursor:pointer;
+    transition:.2s;
+  }
+  button:hover{background:var(--accent); color:#0f172a; border-color:var(--accent);}
+  button:active{transform:scale(.97);}
+  button.active{background:var(--accent); color:#0f172a; border-color:var(--accent);}
+
+  .scene{
+    width: min(92vw, 420px);
+    height: 260px;
+    perspective: 1200px;
+    margin-bottom: 18px;
+  }
+  .card{
+    width:100%; height:100%;
+    position:relative;
+    transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.4,.2,.2,1);
+    cursor:pointer;
+  }
+  .card.flipped{ transform: rotateY(180deg); }
+
+  .face{
+    position:absolute; inset:0;
+    backface-visibility:hidden;
+    border-radius:18px;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    padding:20px;
+    text-align:center;
+    box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    border:1px solid #475569;
+  }
+  .front{ background: linear-gradient(145deg, #1e293b, #243447); }
+  .back{
+    background: linear-gradient(145deg, #0ea5e9, #2563eb);
+    transform: rotateY(180deg);
+    color:#fff;
+  }
+  .word{
+    font-size: clamp(1.8rem, 6vw, 2.8rem);
+    font-weight:800;
+    letter-spacing:.5px;
+    word-break:break-word;
+  }
+  .hint{
+    position:absolute; bottom:14px; left:0; right:0;
+    font-size:.75rem; color:var(--muted);
+  }
+  .back .hint{color:#dbeafe;}
+
+  .speak-btn{
+    position:absolute; top:12px; right:12px;
+    width:42px; height:42px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.2rem; padding:0;
+    background:rgba(56,189,248,.15); border:1px solid #38bdf8;
+    color:#38bdf8; cursor:pointer; z-index:5;
+  }
+  .speak-btn:hover{background:#38bdf8; color:#0f172a;}
+  .speak-btn.speaking{
+    animation: pulse .8s infinite;
+    background:#38bdf8; color:#0f172a;
+  }
+  @keyframes pulse{
+    0%,100%{ transform:scale(1); box-shadow:0 0 0 0 rgba(56,189,248,.6); }
+    50%{ transform:scale(1.1); box-shadow:0 0 0 10px rgba(56,189,248,0); }
+  }
+
+  .counter{ color:var(--muted); font-size:.85rem; margin-bottom:10px; }
+  .nav{display:flex; gap:10px;}
+  .nav button{min-width:90px;}
+
+  .toggle-off .back{filter: blur(8px);}
+
+  .voice-note{
+    margin-top:18px; font-size:.75rem; color:var(--muted);
+    text-align:center; max-width:420px;
+  }
+  .voice-note b{color:var(--accent);}
+</style>
+</head>
+<body>
+
+<h1>English Flashcards</h1>
+<p class="sub">Кликните по карточке, чтобы перевернуть · 320 слов · озвучка 🔊</p>
+
+<div class="controls">
+  <button onclick="randomCard()">🎲 Случайное</button>
+  <button onclick="shuffleCards()">🔀 Перемешать</button>
+  <button onclick="toggleBlur()" id="blurBtn">👁 Скрыть перевод</button>
+  <button onclick="toggleAuto()" id="autoBtn">🔊 Автоозвучка: выкл</button>
+</div>
+
+<div class="counter" id="counter"></div>
+
+<div class="scene">
+  <div class="card" id="card" onclick="flipCard()">
+    <button class="speak-btn" id="speakBtn" title="Озвучить слово"
+            onclick="event.stopPropagation(); speakCurrent();">🔊</button>
+    <div class="face front">
+      <div class="word" id="frontWord">hello</div>
+      <div class="hint">нажмите, чтобы увидеть перевод</div>
+    </div>
+    <div class="face back">
+      <div class="word" id="backWord">привет</div>
+      <div class="hint">нажмите, чтобы вернуться</div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button onclick="prevCard()">← Назад</button>
+  <button onclick="nextCard()">Вперёд →</button>
+</div>
+
+<p class="voice-note">
+  Озвучка работает через встроенный синтезатор речи браузера.
+  Если голос не воспроизводится — проверьте, что в системе установлен
+  английский голос (<b>en-US</b> / <b>en-GB</b>).
+</p>
+
+<script>
+/* ============ СЛОВАРЬ: [английское, перевод] ============ */
+const WORDS = [
+  ["hello","привет"],["goodbye","до свидания"],["please","пожалуйста"],["thanks","спасибо"],
+  ["sorry","извините"],["yes","да"],["no","нет"],["maybe","может быть"],
+  ["water","вода"],["food","еда"],["bread","хлеб"],["milk","молоко"],
+  ["coffee","кофе"],["tea","чай"],["apple","яблоко"],["orange","апельсин"],
+  ["banana","банан"],["meat","мясо"],["fish","рыба"],["cheese","сыр"],
+  ["sugar","сахар"],["salt","соль"],["soup","суп"],["rice","рис"],
+  ["house","дом"],["room","комната"],["door","дверь"],["window","окно"],
+  ["table","стол"],["chair","стул"],["bed","кровать"],["kitchen","кухня"],
+  ["bathroom","ванная"],["garden","сад"],["wall","стена"],["floor","пол"],
+  ["roof","крыша"],["key","ключ"],["lock","замок"],["light","свет"],
+  ["book","книга"],["pen","ручка"],["pencil","карандаш"],["paper","бумага"],
+  ["phone","телефон"],["computer","компьютер"],["bag","сумка"],["money","деньги"],
+  ["time","время"],["day","день"],["night","ночь"],["morning","утро"],
+  ["evening","вечер"],["week","неделя"],["month","месяц"],["year","год"],
+  ["hour","час"],["minute","минута"],["second","секунда"],["today","сегодня"],
+  ["tomorrow","завтра"],["yesterday","вчера"],["now","сейчас"],["always","всегда"],
+  ["never","никогда"],["sometimes","иногда"],["often","часто"],["rarely","редко"],
+  ["man","мужчина"],["woman","женщина"],["child","ребёнок"],["boy","мальчик"],
+  ["girl","девочка"],["friend","друг"],["family","семья"],["mother","мать"],
+  ["father","отец"],["brother","брат"],["sister","сестра"],["son","сын"],
+  ["daughter","дочь"],["grandmother","бабушка"],["grandfather","дедушка"],["teacher","учитель"],
+  ["student","студент"],["doctor","врач"],["driver","водитель"],["worker","рабочий"],
+  ["city","город"],["village","деревня"],["street","улица"],["road","дорога"],
+  ["car","машина"],["bus","автобус"],["train","поезд"],["plane","самолёт"],
+  ["ship","корабль"],["bicycle","велосипед"],["station","станция"],["airport","аэропорт"],
+  ["hotel","отель"],["shop","магазин"],["market","рынок"],["bank","банк"],
+  ["school","школа"],["hospital","больница"],["park","парк"],["museum","музей"],
+  ["theater","театр"],["cinema","кинотеатр"],["restaurant","ресторан"],["cafe","кафе"],
+  ["nature","природа"],["tree","дерево"],["flower","цветок"],["grass","трава"],
+  ["sky","небо"],["sun","солнце"],["moon","луна"],["star","звезда"],
+  ["cloud","облако"],["rain","дождь"],["snow","снег"],["wind","ветер"],
+  ["storm","буря"],["fire","огонь"],["earth","земля"],["sea","море"],
+  ["ocean","океан"],["river","река"],["lake","озеро"],["mountain","гора"],
+  ["forest","лес"],["island","остров"],["beach","пляж"],["desert","пустыня"],
+  ["animal","животное"],["dog","собака"],["cat","кошка"],["bird","птица"],
+  ["horse","лошадь"],["cow","корова"],["pig","свинья"],["sheep","овца"],
+  ["lion","лев"],["tiger","тигр"],["bear","медведь"],["wolf","волк"],
+  ["fox","лиса"],["rabbit","кролик"],["mouse","мышь"],["snake","змея"],
+  ["body","тело"],["head","голова"],["hand","рука"],["foot","нога"],
+  ["eye","глаз"],["ear","ухо"],["nose","нос"],["mouth","рот"],
+  ["heart","сердце"],["hair","волосы"],["face","лицо"],["finger","палец"],
+  ["clothes","одежда"],["shirt","рубашка"],["dress","платье"],["pants","брюки"],
+  ["shoes","обувь"],["hat","шляпа"],["coat","пальто"],["jacket","куртка"],
+  ["red","красный"],["blue","синий"],["green","зелёный"],["yellow","жёлтый"],
+  ["black","чёрный"],["white","белый"],["gray","серый"],["brown","коричневый"],
+  ["pink","розовый"],["purple","фиолетовый"],["orange color","оранжевый"],["gold","золотой"],
+  ["big","большой"],["small","маленький"],["tall","высокий"],["short","короткий"],
+  ["long","длинный"],["wide","широкий"],["narrow","узкий"],["thick","толстый"],
+  ["thin","тонкий"],["heavy","тяжёлый"],["light weight","лёгкий"],["fast","быстрый"],
+  ["slow","медленный"],["hot","горячий"],["cold","холодный"],["warm","тёплый"],
+  ["new","новый"],["old","старый"],["young","молодой"],["good","хороший"],
+  ["bad","плохой"],["beautiful","красивый"],["ugly","уродливый"],["clean","чистый"],
+  ["dirty","грязный"],["easy","лёгкий"],["difficult","трудный"],["strong","сильный"],
+  ["weak","слабый"],["happy","счастливый"],["sad","грустный"],["angry","злой"],
+  ["tired","уставший"],["hungry","голодный"],["thirsty","жаждущий"],["scared","испуганный"],
+  ["go","идти"],["come","приходить"],["see","видеть"],["hear","слышать"],
+  ["speak","говорить"],["read","читать"],["write","писать"],["eat","есть"],
+  ["drink","пить"],["sleep","спать"],["work","работать"],["play","играть"],
+  ["run","бежать"],["walk","гулять"],["jump","прыгать"],["swim","плавать"],
+  ["fly","летать"],["drive","водить"],["buy","покупать"],["sell","продавать"],
+  ["give","давать"],["take","брать"],["open","открывать"],["close","закрывать"],
+  ["start","начинать"],["finish","заканчивать"],["help","помогать"],["love","любить"],
+  ["hate","ненавидеть"],["think","думать"],["know","знать"],["understand","понимать"],
+  ["remember","помнить"],["forget","забывать"],["learn","учить"],["teach","преподавать"],
+  ["find","находить"],["lose","терять"],["win","побеждать"],["pay","платить"],
+  ["answer","отвечать"],["ask","спрашивать"],["call","звонить"],["wait","ждать"],
+  ["morning star","утренняя звезда"],["breakfast","завтрак"],["lunch","обед"],["dinner","ужин"],
+  ["holiday","праздник"],["birthday","день рождения"],["gift","подарок"],["party","вечеринка"],
+  ["music","музыка"],["song","песня"],["movie","фильм"],["picture","картина"],
+  ["photo","фотография"],["game","игра"],["sport","спорт"],["football","футбол"],
+  ["basketball","баскетбол"],["tennis","теннис"],["chess","шахматы"],["dance","танец"],
+  ["language","язык"],["word","слово"],["sentence","предложение"],["letter","письмо"],
+  ["question","вопрос"],["answer n","ответ"],["story","история"],["news","новости"],
+  ["weather","погода"],["temperature","температура"],["season","сезон"],["spring","весна"],
+  ["summer","лето"],["autumn","осень"],["winter","зима"],["climate","климат"],
+  ["health","здоровье"],["medicine","лекарство"],["pain","боль"],["illness","болезнь"],
+  ["doctor visit","визит к врачу"],["danger","опасность"],["safety","безопасность"],["problem","проблема"],
+  ["solution","решение"],["idea","идея"],["plan","план"],["dream","мечта"],
+  ["goal","цель"],["result","результат"],["reason","причина"],["chance","шанс"],
+  ["choice","выбор"],["decision","решение"],["mistake","ошибка"],["success","успех"],
+  ["failure","провал"],["effort","усилие"],["patience","терпение"],["courage","смелость"],
+  ["freedom","свобода"],["peace","мир"],["war","война"],["power","сила"],
+  ["knowledge","знание"],["wisdom","мудрость"],["truth","правда"],["lie","ложь"],
+  ["hope","надежда"],["fear","страх"],["joy","радость"],["sorrow","печаль"],
+  ["anger","гнев"],["surprise","удивление"],["interest","интерес"],["boredom","скука"]
+];
+
+/* ============ ЛОГИКА ============ */
+let order = WORDS.map((_, i) => i);
+let current = 0;
+let blurOn = false;
+let autoSpeak = false;
+
+const cardEl = document.getElementById('card');
+const frontWord = document.getElementById('frontWord');
+const backWord = document.getElementById('backWord');
+const counter = document.getElementById('counter');
+const speakBtn = document.getElementById('speakBtn');
+
+/* ============ ОЗВУЧКА ============ */
+const synth = window.speechSynthesis;
+let englishVoice = null;
+
+function pickVoice(){
+  const voices = synth.getVoices();
+  if (!voices.length) return null;
+  // Приоритет: en-US, en-GB, затем любой en-*
+  englishVoice =
+    voices.find(v => v.lang === 'en-US') ||
+    voices.find(v => v.lang === 'en-GB') ||
+    voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) ||
+    null;
+  return englishVoice;
+}
+
+if ('speechSynthesis' in window){
+  pickVoice();
+  // В некоторых браузерах голоса подгружаются асинхронно
+  synth.onvoiceschanged = pickVoice;
+} else {
+  speakBtn.style.display = 'none';
+}
+
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  synth.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'en-US';
+  utter.rate = 0.9;   // чуть медленнее для чёткости
+  utter.pitch = 1;
+  if (!englishVoice) pickVoice();
+  if (englishVoice) utter.voice = englishVoice;
+
+  utter.onstart = () => speakBtn.classList.add('speaking');
+  utter.onend   = () => speakBtn.classList.remove('speaking');
+  utter.onerror = () => speakBtn.classList.remove('speaking');
+
+  synth.speak(utter);
+}
+
+function speakCurrent(){
+  const idx = order[current];
+  speak(WORDS[idx][0]);
+}
+
+/* ============ КАРТОЧКИ ============ */
+function render(){
+  const idx = order[current];
+  frontWord.textContent = WORDS[idx][0];
+  backWord.textContent = WORDS[idx][1];
+  counter.textContent = `Карточка ${current + 1} из ${WORDS.length}`;
+  cardEl.classList.remove('flipped');
+  if (autoSpeak) speakCurrent();
+}
+
+function flipCard(){
+  cardEl.classList.toggle('flipped');
+}
+
+function nextCard(){
+  current = (current + 1) % order.length;
+  render();
+}
+
+function prevCard(){
+  current = (current - 1 + order.length) % order.length;
+  render();
+}
+
+function randomCard(){
+  current = Math.floor(Math.random() * order.length);
+  render();
+}
+
+function shuffleCards(){
+  for (let i = order.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  current = 0;
+  render();
+}
+
+function toggleBlur(){
+  blurOn = !blurOn;
+  cardEl.classList.toggle('toggle-off', blurOn);
+  document.getElementById('blurBtn').textContent =
+    blurOn ? '👁 Показать перевод' : '👁 Скрыть перевод';
+}
+
+function toggleAuto(){
+  autoSpeak = !autoSpeak;
+  const btn = document.getElementById('autoBtn');
+  btn.textContent = autoSpeak ? '🔊 Автоозвучка: вкл' : '🔊 Автоозвучка: выкл';
+  btn.classList.toggle('active', autoSpeak);
+  if (autoSpeak) speakCurrent();
+}
+
+/* клавиатура */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  if (e.key.toLowerCase() === 's') { e.preventDefault(); speakCurrent(); }
+});
+
+render();
+</script>
+</body>
+</html>
